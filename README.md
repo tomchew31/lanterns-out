@@ -1,0 +1,48 @@
+# Lanterns Out
+
+A one-on-one fighting game among market stallholders. Each fighter has a string of ten lanterns; every blow puts some out. Put out all ten of your rival's to take the round, and win two rounds to take the match. Beat all three rivals and the best pitch on the row is yours.
+
+Everything here is original: the fighters, stages, moves, sounds and music are all made in code, with no picture or sound files.
+
+## Play
+
+Open `index.html` in a browser. There is nothing to install or build. It works by touch on a phone, either way up, and by keyboard on a computer.
+
+## The stallholders
+
+| Fighter | Stall | Trade | Down + Trade | Full chilli |
+| --- | --- | --- | --- | --- |
+| Bara | Satay griller | Ember fan | Skewer step | Full grill |
+| Tarik | Tea puller | Long pour | Froth floor | One metre tea |
+| Duri | Durian seller | Bad bounce | Husk up | Season's drop |
+| Layang | Kite maker | Wau return | Updraft | Ribbon storm |
+
+## Keys
+
+| | Player one | Player two |
+| --- | --- | --- |
+| Move, jump, crouch | W A S D | Arrow keys |
+| Quick, heavy, trade | F G H | J K L |
+| Guard | R | U |
+| Signature (full chilli) | T | I |
+
+When you play alone, both sets work and Space also guards. Esc or P pauses, M turns the sound off.
+
+## Files
+
+| File | What it holds |
+| --- | --- |
+| `js/engine.js` | The rules of a match, with no drawing or sound |
+| `js/fighters.js` | Each fighter's build, moves and poses |
+| `js/ai.js` | The rival |
+| `js/rig.js`, `js/art.js` | Posing and drawing the fighters |
+| `js/stages.js` | The four places they meet |
+| `js/audio.js` | Sounds and music, worked out from sine waves and noise |
+| `js/view.js` | Camera, sparks, lanterns and clock |
+| `js/app.js` | Menus, touch, keys and the main loop |
+
+`node tests/match.test.js` plays 480 matches without a screen and checks that they all finish and that every move gets used.
+
+## Fonts
+
+Bungee and Barlow Condensed, both under the SIL Open Font License. The licences are in `fonts/`.
