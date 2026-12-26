@@ -667,7 +667,7 @@
         });
         arm(c, k, false, B, [td, tb], [sd, sb]);
         // the neon tube
-        const a = id ? angle(k.en, k.wn) : f.state === "win" ? 1.9 : angle(k.en, k.wn) * 0.5 - 0.3;
+        const a = id ? angle(k.en, k.wn) : f.state === "win" ? 1.25 : angle(k.en, k.wn) * 0.5 - 0.3;
         local(c, past(k.en, k.wn, 5), a, (c) => {
           line(c, INK, 11, [-20, 0], [42, 0]);
           neon(c, [[14, 0], [42, 0]], f.id === "s" && id ? "#ff4fc8" : "#3fe6f5", id ? 6 : 4.6, fig.clock % 97 < 4 ? 0.35 : 1);
