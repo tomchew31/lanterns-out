@@ -25,6 +25,7 @@
     focus: 0, focusShown: false,
     hits: [], last: [],
     paused: false,
+    tapped: {}, // touch buttons pressed since the last step
     seed: (Date.now() % 100000) + 1,
   };
   if (!LO.fighters[S.pick[0]]) S.pick[0] = "bara";
@@ -545,6 +546,8 @@
   const startMatch = () => {
     const n = S.next;
     S.seed = (S.seed * 16807) % 2147483647;
+    struck.clear();
+    S.tapped = {};
     S.g = new LO.Match({ p1: n.p1, p2: n.p2, seed: S.seed });
     S.view = new LO.View(S.g, n.stage);
     S.cpu = S.two ? null : new LO.Rival(1, LADDER[S.level][Math.min(2, S.run.at)], S.seed + 9);
@@ -708,18 +711,19 @@
           const d = Math.hypot(f.x - b.x, f.y - b.y) - b.r;
           if (d < 16 && (!best || d < best.d)) best = { b, d };
         }
-        if (best) S.pads[best.b.id] = true;
+        if (best) S.pads[best.b.id] = S.tapped[best.b.id] = true;
       }
     }
   };
 
   // ---------------------------------------------------------- keys and pointers
   const held = new Set();
+  const struck = new Set(); // pressed since the last step, so a very quick tap still counts
   const LEFT = { KeyA: "l", KeyD: "r", KeyW: "up", KeyS: "down", KeyF: "q", KeyG: "h", KeyH: "t", KeyR: "guard", KeyT: "s" };
   const RIGHT = { ArrowLeft: "l", ArrowRight: "r", ArrowUp: "up", ArrowDown: "down", KeyJ: "q", KeyK: "h", KeyL: "t", KeyU: "guard", KeyI: "s" };
   const read = (maps) => {
     const o = {};
-    for (const m of maps) for (const k in m) if (held.has(k)) o[m[k]] = true;
+    for (const m of maps) for (const k in m) if (held.has(k) || struck.has(k)) o[m[k]] = true;
     o.x = (o.r ? 1 : 0) - (o.l ? 1 : 0);
     return o;
   };
@@ -727,7 +731,7 @@
     if (S.two) return [read([LEFT]), read([RIGHT])];
     const me = read([LEFT, RIGHT, { Space: "guard" }]);
     if (S.stick) Object.assign(me, { x: me.x || S.stick.x, up: me.up || S.stick.up, down: me.down || S.stick.down });
-    for (const k in S.pads || {}) me[k] = true;
+    for (const k in { ...S.pads, ...S.tapped }) me[k] = true;
     return [me, S.cpu.think(S.g)];
   };
 
@@ -737,7 +741,7 @@
     if (e.metaKey || e.ctrlKey || e.altKey) return;
     if (game || e.code === "Enter") e.preventDefault();
     if (e.repeat && !(S.screen !== "fight" || S.paused)) return;
-    if (!e.repeat) held.add(e.code);
+    if (!e.repeat) held.add(e.code), struck.add(e.code);
     if (e.code === "KeyM") return audio.toggle();
     if (S.screen === "fight" && !S.paused) {
       if (e.code === "Escape" || e.code === "KeyP") pause();
@@ -842,6 +846,8 @@
     S.t++;
     if (S.screen === "fight" && !S.paused) {
       S.g.step(inputs());
+      struck.clear();
+      S.tapped = {};
       S.view.step();
       if (S.g.phase === "over") {
         S.screen = "over";
