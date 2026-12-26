@@ -11,7 +11,8 @@
   LO.announce = (s) => live && (live.textContent = s);
 
   const LEVELS = ["Easy", "Normal", "Hard"];
-  const LADDER = [[0, 0, 0], [0, 0, 1], [1, 2, 2]]; // how sharp each of the three rivals is
+  const RUN = 5; // rivals in a market run
+  const LADDER = [[0, 0, 0, 0, 0], [0, 0, 0, 1, 1], [1, 1, 2, 2, 2]]; // how sharp each of them is
 
   const S = {
     screen: "title",
@@ -109,6 +110,11 @@
     }
     return m;
   };
+  // How tall a fighter stands, hat and all.
+  const headAt = (id) => {
+    const { body: B, stand: p } = LO.fighters[id];
+    return (p.h[1] + B.torso + B.head * 2.5) * B.scale;
+  };
   const stand = (id, x, y, z, o = {}) => {
     const m = model(id, o.state || "idle", o.key || id);
     m.f.face = o.face || 1;
@@ -128,6 +134,24 @@
     }
     m.fig.draw(c);
     c.restore();
+  };
+  // All ten, in two rows: the back row stands on crates.
+  const crowd = (x, y, z) => {
+    const back = ["ais", "payung", "kilat", "rempah", "gendang"];
+    const front = ["duri", "layang", "bara", "gasing", "tarik"];
+    const step = 62 * z;
+    c.fillStyle = "#5c2d14";
+    c.strokeStyle = INK;
+    c.lineWidth = 3;
+    for (let i = 0; i < 5; i++) {
+      c.beginPath();
+      c.rect(x + (i - 2) * 124 * z - step + 1, y - step, step * 2 - 2, step);
+      c.fill();
+      c.stroke();
+      c.fillRect(x + (i - 2) * 124 * z - step, y - step, step * 2, 3);
+    }
+    back.forEach((id, i) => stand(id, x + (i - 2) * 124 * z, y - step, z, { face: i < 2 ? 1 : i > 2 ? -1 : 1, shadow: false }));
+    front.forEach((id, i) => stand(id, x + (i - 2) * 128 * z, y + (i % 2 ? 12 : 4) * z, z, { face: i < 2 ? 1 : i > 2 ? -1 : 1 }));
   };
   const backdrop = (id, x, y, z, dark = 0) => {
     c.save();
@@ -202,8 +226,8 @@
       if (!S.touch) list.push(["two", "Two players", () => ((S.two = true), (S.choosing = 0), go("select")), "#1f9c94"]);
       list.push(["how", "How to play", () => ((S.back = "title"), go("how")), "#6a4fb8"], ["sound", soundLabel(), () => audio.toggle(), "#3b2a52"]);
       if (tall) {
-        const z = Math.min((S.w / 560) * 1, (floorY - w * 0.42) / 250, 1.15);
-        ["duri", "layang", "tarik", "bara"].forEach((id, i) => stand(id, S.w / 2 + [-172, -58, 66, 178][i] * z, floorY + [0, 14, 12, 0][i] * z, z, { face: i < 2 ? 1 : -1 }));
+        const z = Math.min(S.w / 660, (floorY - w * 0.42) / 330, 1.1);
+        crowd(S.w / 2, floorY, z);
         logo(S.w / 2, w * 0.17 + 34, w);
         const bw = Math.min(340, S.w - 48);
         const bh = clamp((S.h - floorY - 50) / list.length - 10, 40, 56);
@@ -214,9 +238,8 @@
         }
       } else {
         const lw = Math.min(S.w * 0.44, S.h * 0.95, 520);
-        const z = Math.min(S.w / 1050, S.h / 330, 1.7);
-        const right = S.w * 0.72;
-        ["duri", "layang", "tarik", "bara"].forEach((id, i) => stand(id, right + [-185, -62, 68, 186][i] * z, floorY + [0, 12, 12, 0][i] * z, z, { face: i < 2 ? 1 : -1 }));
+        const z = Math.min((S.w - lw - 40) / 660, S.h / 400, 1.5);
+        crowd(24 + lw + (S.w - lw - 24) / 2, floorY, z);
         const cx = 24 + lw / 2;
         logo(cx, lw * 0.17 + 20, lw);
         const bh = clamp((S.h - lw * 0.4 - 40) / list.length - 9, 36, 54);
@@ -258,15 +281,18 @@
         c.arc(x + w * 0.5, y + h * 0.5, h * 0.46, 0, TAU);
         c.fill();
         c.globalAlpha = 1;
-        const z = Math.min(h / 150, w / 128);
-        stand(cid, x + w * 0.46, y + h * 0.3 + 166 * z, z, { shadow: false, state: on ? "win" : "idle", key: "card-" + cid });
-        c.fillStyle = "rgba(27,13,43,.8)";
-        c.fillRect(x, y + h - 24, w, 24);
+        // a small card shows head and shoulders, a large one most of the fighter
+        const tag = Math.max(16, Math.min(24, h * 0.2));
+        const z = Math.min(Math.max(w / 92, (h - tag) / 150), (h - tag) / 104);
+        const tall = headAt(cid) * z; // where the top of the head would be
+        stand(cid, x + w * 0.46, y + Math.max(h * 0.1, 7) + tall, z, { shadow: false, key: "card-" + cid });
+        c.fillStyle = "rgba(27,13,43,.84)";
+        c.fillRect(x, y + h - tag, w, tag);
         c.restore();
-        text(c, d.name, x + w / 2, y + h - 11, 15, CREAM);
+        text(c, d.name, x + w / 2, y + h - tag / 2 + 1, fit(c, d.name, Math.min(15, tag * 0.68), w - 8), CREAM);
         c.beginPath();
         c.roundRect(x, y, w, h, 12);
-        c.lineWidth = on ? 5 : 2;
+        c.lineWidth = on ? 4 : 2;
         c.strokeStyle = on ? "#ffd24a" : INK;
         c.stroke();
         if (S.focusShown && S.focus === i) {
@@ -277,27 +303,52 @@
           c.stroke();
         }
       };
+      // The one chosen: full figure on the left, what they do on the right.
       const info = (x, y, w, h) => {
         panel(x, y, w, h);
-        let ty = y + 23;
-        text(c, def.name, x + 14, ty, 22, def.spark, { align: "left" });
-        const nw = c.measureText(def.name).width;
-        plain(c, `${def.trade}. ${def.means}.`, x + 24 + nw, ty + 2, fit(c, `${def.trade}. ${def.means}.`, 18, w - nw - 40, '"Barlow Condensed"', 600), CREAM, { align: "left" });
-        ty += 25;
-        plain(c, def.line, x + 14, ty, 17, "#d9c6e6", { align: "left" });
-        ty += 24;
-        const cw = (w - 28) / 3;
-        Object.entries(def.stats).forEach(([k, v], i) => {
-          const sx = x + 14 + cw * i;
-          plain(c, k[0].toUpperCase() + k.slice(1), sx, ty, 16, CREAM, { align: "left" });
-          for (let q = 0; q < 5; q++) LO.lantern(c, sx + 8 + q * Math.min(15, cw / 6.4), ty + 10, 5.4, LO.lanternColors.GOLD, q < v ? 1 : 0);
-        });
-        ty += 46;
-        for (const [how, mv] of [["Trade", "t"], ["Down + Trade", "d"], ["Full chilli", "s"]]) {
-          if (ty > y + h - 8) break;
-          plain(c, how, x + 14, ty, 17, "#ffd24a", { align: "left", w: 800 });
-          plain(c, def.moves[mv].name, x + 118, ty, 17, CREAM, { align: "left" });
+        const roomy = h > 176;
+        const pw = Math.min(w * 0.34, 260, (h - 12) * 1.05);
+        c.save();
+        c.beginPath();
+        c.roundRect(x + 6, y + 6, pw - 6, h - 12, 9);
+        c.fillStyle = def.color;
+        c.fill();
+        c.clip();
+        c.globalAlpha = 0.28;
+        c.fillStyle = CREAM;
+        c.beginPath();
+        c.arc(x + pw / 2, y + h * 0.5, Math.min(pw, h) * 0.46, 0, TAU);
+        c.fill();
+        c.globalAlpha = 1;
+        const z = Math.min((pw - 6) / 138, (h - 30) / (headAt(id) + 34));
+        stand(id, x + pw / 2 - 4 * z, y + h - 20, z, { state: "win", key: "chosen" });
+        c.restore();
+        const tx = x + pw + 10;
+        const tw = w - pw - 20;
+        const fs = roomy ? 17 : 16;
+        let ty = y + 22;
+        text(c, def.name, tx, ty, fit(c, def.name, 22, tw), def.spark, { align: "left" });
+        ty += roomy ? 22 : 20;
+        const job = `${def.trade}. ${def.means}.`;
+        plain(c, job, tx, ty, fit(c, job, fs, tw, '"Barlow Condensed"', 600), CREAM, { align: "left" });
+        if (roomy) {
           ty += 21;
+          plain(c, def.line, tx, ty, fit(c, def.line, fs, tw, '"Barlow Condensed"', 600), "#d9c6e6", { align: "left" });
+        }
+        ty += roomy ? 22 : 19;
+        const cw = tw / 3;
+        Object.entries(def.stats).forEach(([k, v], i) => {
+          const sx = tx + cw * i;
+          plain(c, k[0].toUpperCase() + k.slice(1), sx, ty, fs - 1, CREAM, { align: "left" });
+          for (let q = 0; q < 5; q++) LO.lantern(c, sx + 5 + q * Math.min(13, cw / 5.6), ty + 9, Math.min(4.8, cw / 15), LO.lanternColors.GOLD, q < v ? 1 : 0);
+        });
+        ty += roomy ? 40 : 34;
+        const kw = Math.min(96, tw * 0.42);
+        for (const [how, mv] of [["Trade", "t"], ["Down + Trade", "d"], ["Full chilli", "s"]]) {
+          if (ty > y + h - 6) break;
+          plain(c, how, tx, ty, fit(c, how, fs, kw - 6, '"Barlow Condensed"', 800), "#ffd24a", { align: "left", w: 800 });
+          plain(c, def.moves[mv].name, tx + kw, ty, fit(c, def.moves[mv].name, fs, tw - kw, '"Barlow Condensed"', 600), CREAM, { align: "left" });
+          ty += roomy ? 21 : 17;
         }
       };
       const levels = (x, y, w, h) =>
@@ -309,15 +360,21 @@
       const back = tap(() => (S.two && S.choosing ? (S.choosing = 0) : go("title")));
       const goLabel = S.two ? (S.choosing ? "Fight" : "Next") : "Start";
 
+      // Ten cards, five to a row.
+      const gap = 6;
+      const grid = (x, y, w, h) => {
+        const cw = (w - gap * 4) / 5;
+        const ch = (h - gap) / 2;
+        LO.order.forEach((o, i) => card(o, x + (i % 5) * (cw + gap), y + Math.floor(i / 5) * (ch + gap), cw, ch));
+      };
       if (tall) {
-        const infoH = 186;
         const bh = clamp(S.h * 0.075, 44, 56);
         const lh = S.two ? 0 : 44;
-        const free = S.h - 48 - infoH - bh - lh - 46;
-        const ch = clamp((free - 10) / 2, 72, 176);
-        const cw = (iw - 10) / 2;
-        LO.order.forEach((o, i) => card(o, ox + (i % 2) * (cw + 10), 48 + (i >> 1) * (ch + 10), cw, ch));
-        let y = 48 + ch * 2 + 20;
+        const free = S.h - 48 - bh - lh - 46;
+        const infoH = clamp(free * 0.46, 156, 250);
+        const gh = Math.min(free - infoH, iw * 0.92);
+        grid(ox, 48, iw, gh);
+        let y = 48 + gh + 10;
         info(ox, y, iw, infoH);
         y += infoH + 10;
         if (lh) levels(ox, y, iw, lh), (y += lh + 12);
@@ -325,15 +382,14 @@
         button("start", ox + iw * 0.32 + 10, y, iw * 0.68 - 10, bh, goLabel, start, { fill: "#1f9c94" });
       } else {
         const lw = iw * 0.54;
-        const cw = (lw - 24) / 4;
         const bh = clamp(S.h * 0.13, 42, 56);
-        const ch = Math.min(S.h - 50 - bh - 30, 400);
-        const top = 50 + Math.max(0, (S.h - 80 - bh - ch) * 0.4);
-        const used = top + ch;
-        LO.order.forEach((o, i) => card(o, ox + i * (cw + 8), top, cw, ch));
+        const gh = Math.min(S.h - 50 - bh - 30, 440);
+        const top = 50 + Math.max(0, (S.h - 80 - bh - gh) * 0.4);
+        const used = top + gh;
+        grid(ox, top, lw, gh);
         const rx = ox + lw + 14;
         const rw = iw - lw - 14;
-        info(rx, top, rw, Math.min(ch - (S.two ? 0 : 52), 186));
+        info(rx, top, rw, Math.min(gh - (S.two ? 0 : 52), 330));
         if (!S.two) levels(rx, used - 44, rw, 44);
         button("back", ox, used + 14, lw * 0.4, bh, "Back", back, { fill: "#3b2a52" });
         button("start", rx, used + 14, rw, bh, goLabel, start, { fill: "#1f9c94" });
@@ -511,7 +567,7 @@
       c.lineWidth = 2;
       c.stroke();
       text(c, sign, S.w / 2, y + 1, fit(c, sign, 36, w - 40), CREAM, { line: 3 });
-      plain(c, "All three rivals beaten. The best pitch on the row is yours.", S.w / 2, y + 56, fit(c, "All three rivals beaten. The best pitch on the row is yours.", 24, S.w - 30, '"Barlow Condensed"', 800), CREAM, { line: 3.4, w: 800 });
+      plain(c, "All five rivals beaten. The best pitch on the row is yours.", S.w / 2, y + 56, fit(c, "All five rivals beaten. The best pitch on the row is yours.", 24, S.w - 30, '"Barlow Condensed"', 800), CREAM, { line: 3.4, w: 800 });
       const bw = Math.min(300, S.w - 40);
       if (tall) {
         button("again", (S.w - bw) / 2, S.h - 134, bw, 52, "Play again", tap(() => go("select")), { fill: "#1f9c94" });
@@ -525,7 +581,10 @@
 
   // ------------------------------------------------------------------ matches
   const newRun = () => {
-    S.run = { at: 0, rivals: LO.order.filter((id) => id !== S.pick[0]) };
+    // five of the others, in a fresh order each time
+    const rand = LO.rng(S.seed + S.t);
+    const left = LO.order.filter((id) => id !== S.pick[0]);
+    S.run = { at: 0, rivals: Array.from({ length: RUN }, () => left.splice(Math.floor(rand() * left.length), 1)[0]) };
     nextRival();
   };
   const nextRival = () => {
@@ -550,7 +609,7 @@
     S.tapped = {};
     S.g = new LO.Match({ p1: n.p1, p2: n.p2, seed: S.seed });
     S.view = new LO.View(S.g, n.stage);
-    S.cpu = S.two ? null : new LO.Rival(1, LADDER[S.level][Math.min(2, S.run.at)], S.seed + 9);
+    S.cpu = S.two ? null : new LO.Rival(1, LADDER[S.level][Math.min(RUN - 1, S.run.at)], S.seed + 9);
     S.screen = "fight";
     S.since = S.t;
     S.paused = false;
@@ -751,6 +810,12 @@
     const step = { ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1, Tab: e.shiftKey ? -1 : 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[e.code];
     if (step && n) {
       if (e.code === "Tab") e.preventDefault();
+      // the ten cards are two rows of five, so up and down change rows
+      const row = { ArrowDown: 5, KeyS: 5, ArrowUp: -5, KeyW: -5 }[e.code];
+      if (row && S.focusShown && S.screen === "select" && S.focus < 10) {
+        S.focus = S.focus + row < 0 ? n - 1 : Math.min(S.focus + row, 10);
+        return LO.announce(S.last[S.focus]?.id.replace(/^(card|level)-/, "") || "");
+      }
       S.focus = S.focusShown ? (S.focus + step + n) % n : S.focus;
       S.focusShown = true;
       LO.announce(S.last[S.focus]?.id.replace(/^(card|level)-/, "") || "");

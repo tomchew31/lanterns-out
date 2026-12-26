@@ -1,7 +1,43 @@
 // Plays whole matches without a screen. Run with: node tests/match.test.js
 const path = require("path");
-for (const f of ["core", "engine", "fighters", "ai"]) require(path.join(__dirname, "../js", f + ".js"));
+for (const f of ["core", "engine", "fighters", "fighters-more", "ai"]) require(path.join(__dirname, "../js", f + ".js"));
 const LO = globalThis.LO;
+
+// A fighter does one move at another who stands still, some way off.
+const against = (p1, p2, move, gap, setup) => {
+  const g = new LO.Match({ p1, p2, seed: 3 });
+  Object.assign(g, { phase: "fight", pt: 0 });
+  g.f[0].x = -gap / 2;
+  g.f[1].x = gap / 2;
+  g.step([{}, {}]);
+  setup?.(g);
+  g.begin(g.f[0], move);
+  return g;
+};
+const check = (what, ok) => {
+  if (!ok) throw new Error(what);
+};
+const run = (g, n, each) => {
+  for (let i = 0; i < n; i++) g.step([{}, {}]), each?.(g);
+};
+{
+  let g = against("gasing", "bara", "d", 240);
+  run(g, 60);
+  check("the rope pulls a rival in", g.f[1].x - g.f[0].x < 130);
+  g = against("ais", "bara", "d", 150);
+  run(g, 40);
+  check("the cold slows a rival down", g.f[1].pace < g.f[1].def.speed);
+  g = against("kilat", "bara", "d", 130);
+  let dazed = false;
+  run(g, 40, (g) => (dazed ||= g.f[1].state === "dizzy"));
+  check("the flash dazzles", dazed);
+  g = against("rempah", "bara", "d", 240);
+  run(g, 24);
+  check("the vanish ends behind the rival", g.f[0].x > g.f[1].x);
+  g = against("payung", "duri", "t", 300, (g) => g.shoot(g.f[1], { kind: "durian", x: g.f[0].x + 130, y: 60, vx: -6, vy: 1, life: 170, spin: 0 }));
+  run(g, 24);
+  check("the umbrella sends a durian back", g.shots[0]?.side === 0 && g.shots[0].vx > 0 && g.f[0].hp === 100);
+}
 
 let played = 0;
 const wins = {};

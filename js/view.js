@@ -76,6 +76,7 @@
         case "swing":
           A.play(e.heavy ? "swingBig" : "swing", 0.6, 0.9 + this.rand() * 0.25);
           if (e.id === "t" && g.f[e.side].def.id === "tarik") A.play("pour", 1);
+          LO.fighters[g.f[e.side].def.id].sfx?.[e.id]?.forEach((s) => A.play(...s));
           if ("td".includes(e.id) && g.f[e.side].def.id === "layang") A.play("flap", 0.9);
           if (e.id === "t" && g.f[e.side].def.id === "bara") A.play("sizzle", 0.9);
           break;
@@ -174,6 +175,8 @@
           }
           this.cheer = 2;
           break;
+        default:
+          LO.hear[e.type]?.(this, e);
       }
     }
 
@@ -209,7 +212,9 @@
       this.stars = this.stars.filter((s) => s.t < 14);
       this.pops.forEach((p) => p.t++);
       this.pops = this.pops.filter((p) => p.t < KNOCK);
+      for (const f of g.f) if (f.chill > 0 && this.t % 6 === 0) this.burst(f.x + (this.rand() - 0.5) * 50, f.y + this.rand() * 130, 1, ["#dff6ff", "#8fd4f5"], { v: 1, r: 3.4, g: 0.05, life: 34 });
       for (const s of g.shots) {
+        LO.shotDust[s.kind]?.(this, s);
         if (s.kind === "embers" && this.t % 2 === 0) this.burst(s.x, s.y - 20 + this.rand() * 50, 2, ["#ffcf5a", "#ff7a2e", "#e23b2e"], { a: s.face > 0 ? 0.4 : 2.7, spread: 1.6, v: 3, r: 3.4, g: -0.05, life: 26 });
         if (s.kind === "flame" && s.t < 20) this.burst(s.x, 30 + this.rand() * 80, 1, ["#ffcf5a", "#ff7a2e"], { a: Math.PI / 2, spread: 1, v: 6, r: 3.4, g: -0.05, life: 24 });
       }
@@ -231,7 +236,7 @@
       const gap = Math.abs(a.x - b.x);
       let vw = Math.max(gap + (this.margin || 270), 372 * aspect, 440);
       vw = Math.min(vw, 1330);
-      const high = Math.max(a.y, b.y);
+      const high = Math.max(...g.f.map((f) => f.y + (f.drift ? 84 : 0))); // room for an open umbrella
       if (vw / aspect < high + 290) vw = Math.min(1330, (high + 290) * aspect);
       const lim = HALF + (this.margin ? 215 : 60) - vw / 2; // clear of the touch buttons
       let tx = clamp((a.x + b.x) / 2, -Math.max(0, lim), Math.max(0, lim));
@@ -274,18 +279,25 @@
       }
       // shadows on the floor
       for (const f of g.f) {
+        if (f.hidden) continue;
+        if (f.chill > 0) {
+          c.globalAlpha = Math.min(0.8, f.chill / 30);
+          shape(c, "#bfe9ff", (c) => c.ellipse(f.x, 4, f.def.width * 2.1, 10, 0, 0, TAU), 1.6);
+          c.globalAlpha = 1;
+        }
         c.fillStyle = "rgba(20,6,26,.38)";
         c.beginPath();
         const lying = f.state === "down" ? 1.7 : 1;
         c.ellipse(f.x, 3, f.def.width * 1.75 * lying * (1 - Math.min(0.5, f.y / 320)), 8 * (1 - Math.min(0.5, f.y / 320)), 0, 0, TAU);
         c.fill();
       }
-      for (const s of g.shots) if (s.kind === "froth" && s.flat) this.shot(c, s);
+      const under = (s) => LO.shots[s.kind].under?.(s);
+      for (const s of g.shots) if (under(s)) this.shot(c, s);
       for (const h of this.ghosts) this.ghost(c, h);
       // whoever is striking stands in front
       const order = b.state === "attack" && a.state !== "attack" ? [0, 1] : [1, 0];
       for (const i of order) this.fighter(c, i);
-      for (const s of g.shots) if (!(s.kind === "froth" && s.flat)) this.shot(c, s);
+      for (const s of g.shots) if (!under(s)) this.shot(c, s);
       this.sparks(c);
       c.restore();
 
@@ -303,6 +315,7 @@
       const f = g.f[i];
       const fig = this.figs[i];
       if (!fig.k) fig.step(f, t);
+      if (f.hidden) return;
       const rattle = g.freeze > 0 && (f.state === "hurt" || f.state === "air") ? Math.sin(t * 2.6) * 4 : 0;
       this.swing(c, fig);
       this.special(c, f, fig, true);
@@ -375,6 +388,7 @@
         ribbon(c, pts, w0, w1, "#8a4a22", "#d08a4c", 2.6);
         strokeLine(c, "#f7dcb0", 2.4, (c) => pts.forEach((p, i) => (i ? c.lineTo(p[0], p[1] - w0 * 0.3) : c.moveTo(p[0], p[1] - w0 * 0.3))));
       };
+      if (LO.fxArt[fx]) return LO.fxArt[fx](c, { f, fig, behind, at, view: this });
       if (fx === "treat" && !behind && f.t > 20) {
         const a = at([k.wn[0] + 13, k.wn[1] + 6]);
         const b = at([k.wf[0] + 12, k.wf[1] + 14]);
@@ -456,6 +470,7 @@
 
     shot(c, s) {
       const y = -s.y;
+      if (LO.shotArt[s.kind]) return LO.shotArt[s.kind](c, s, y, this);
       switch (s.kind) {
         case "froth":
           if (!s.flat) {

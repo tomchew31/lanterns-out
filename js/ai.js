@@ -31,8 +31,8 @@
 
       // Notice a blow or a thrown thing, after a human sort of delay.
       const threat =
-        (foe.state === "attack" && gap < (foe.move.fx || foe.id === "d" ? 310 : 165) && foe.move.hits && foe) ||
-        g.shots.find((s) => s.side !== this.side && Math.abs(s.x - me.x) < 130 && !(s.kind === "froth" && !s.flat));
+        (foe.state === "attack" && gap < ((foe.move.fx && !foe.move.close) || foe.id === "d" ? 310 : 165) && foe.move.hits && foe) ||
+        g.shots.find((s) => s.side !== this.side && Math.abs(s.x - me.x) < 130 && !(LO.shots[s.kind].under && !LO.shots[s.kind].under(s)));
       if (threat && this.seen !== (threat.move || threat)) {
         this.seen = threat.move || threat;
         this.notice = threat.kind ? Math.ceil(k.react / 2) : k.react;
@@ -41,7 +41,9 @@
       if (!threat) this.seen = null;
       else if (this.notice > 0) this.notice--;
       else if (this.willGuard && me.grounded && me.nerve > 22) {
-        if (threat.kind === "froth") {
+        const turn = threat.kind && me.def.moves.t.reflect && LO.shots[threat.kind].solid;
+        if (turn && !me.cool) return { t: true };
+        if (threat.kind && LO.shots[threat.kind].lingers) {
           if (gap > 60) out.x = -toward;
         } else out.guard = true;
         this.plan = "guard";
@@ -59,13 +61,16 @@
       }
       if (me.state !== "attack" || !me.connected) this.pressed = false;
 
+      // Come down heel first from under the umbrella.
+      if (me.drift && gap < 120 && r() < 0.12) return { h: true };
+
       if (this.left-- <= 0) {
         const roll = r();
         const punish = foe.state === "dizzy" || (foe.state === "attack" && foe.t > 20) || foe.state === "getup";
         this.left = 10 + Math.floor(r() * 16);
         if (me.spice >= 100 && gap >= sr[0] && gap <= sr[1] && foe.grounded && r() < k.sig * 0.5) this.plan = "s";
         else if (near) {
-          if (punish || roll < k.attack) this.plan = ["q", "q", "h", "lq", "lh", me.def.ai.d[0] < 60 ? "d" : "h"][Math.floor(r() * 6)];
+          if (punish || roll < k.attack) this.plan = ["q", "q", "h", "lq", "lh", me.def.ai.d[0] < 60 ? "d" : "h", ...(me.def.ai.t[0] < 60 ? ["t"] : [])][Math.floor(r() * (me.def.ai.t[0] < 60 ? 7 : 6))];
           else if (roll < k.attack + 0.14) this.plan = "back";
           else this.plan = r() < 0.4 ? "guard" : "wait";
         } else if (roll < k.attack * 0.5 && gap >= tr[0] && gap <= tr[1]) this.plan = "t";

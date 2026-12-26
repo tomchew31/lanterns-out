@@ -1,6 +1,6 @@
 # Lanterns Out
 
-A one-on-one fighting game among market stallholders. Each fighter has a string of ten lanterns; every blow puts some out. Put out all ten of your rival's to take the round, and win two rounds to take the match. Beat all three rivals and the best pitch on the row is yours.
+A one-on-one fighting game among market stallholders. Each fighter has a string of ten lanterns; every blow puts some out. Put out all ten of your rival's to take the round, and win two rounds to take the match. Beat five rivals in a row and the best pitch on the row is yours.
 
 Everything here is original: the fighters, stages, moves, sounds and music are all made in code, with no picture or sound files.
 
@@ -16,6 +16,12 @@ Open `index.html` in a browser. There is nothing to install or build. It works b
 | Tarik | Tea puller | Long pour | Froth floor | One metre tea |
 | Duri | Durian seller | Bad bounce | Husk up | Season's drop |
 | Layang | Kite maker | Wau return | Updraft | Ribbon storm |
+| Payung | Umbrella maker | Open up | Drift | Monsoon |
+| Gasing | Top spinner | Let it spin | Reel in | Three at once |
+| Ais | Shaved ice seller | Ice block | Cold front | Brain freeze |
+| Rempah | Spice seller | Pinch of chilli | Vanish in turmeric | Whole pantry |
+| Gendang | Drummer | Boom | Drumroll | Last song |
+| Kilat | Neon sign maker | Short circuit | Flash bulb | Grand opening |
 
 ## Keys
 
@@ -33,15 +39,15 @@ When you play alone, both sets work and Space also guards. Esc or P pauses, M tu
 | File | What it holds |
 | --- | --- |
 | `js/engine.js` | The rules of a match, with no drawing or sound |
-| `js/fighters.js` | Each fighter's build, moves and poses |
+| `js/fighters.js`, `js/fighters-more.js` | Each fighter's build, moves and poses |
 | `js/ai.js` | The rival |
-| `js/rig.js`, `js/art.js` | Posing and drawing the fighters |
+| `js/rig.js`, `js/art.js`, `js/art-more.js` | Posing and drawing the fighters |
 | `js/stages.js` | The four places they meet |
 | `js/audio.js` | Sounds and music, worked out from sine waves and noise |
 | `js/view.js` | Camera, sparks, lanterns and clock |
 | `js/app.js` | Menus, touch, keys and the main loop |
 
-`node tests/match.test.js` plays 480 matches without a screen and checks that they all finish and that every move gets used.
+`node tests/match.test.js` plays 3,000 matches without a screen, every fighter against every other, and checks that they all finish and that every move gets used.
 
 ## Fonts
 

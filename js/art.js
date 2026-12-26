@@ -316,6 +316,10 @@
     return past(a, b, reach);
   };
 
+  LO.parts = { angle, past, torso, torsoPath, foot, fist, face, head, neck, leg, arm, chain, strikeWith };
+  // Drawings, sounds and dust that later files add for their own fighters.
+  Object.assign(LO, { shotArt: {}, fxArt: {}, shotDust: {}, hear: {} });
+
   Object.assign(LO.fighters.tarik, {
     art: {
       strike: strikeWith({ q: ["f", 3, 9], q2: ["n", 3, 9], h: ["n", 12, 21], lq: ["f", 4, 9], lh: ["n", 10, 18], aq: ["f", 3, 9], ah: ["n", 8, 16] }, 18),

@@ -36,6 +36,9 @@
       this.buf = { q: 0, h: 0, t: 0, s: 0, up: 0 };
       this.prev = {};
       this.cool = 0; // frames until the trade move is ready again
+      this.chill = 0; // frames of slow walking left after an icy blow
+      this.dazed = 0; // frames until a flash can dazzle again
+      this.drift = false; // hanging under an open umbrella
       this.shown = 100; // health the lanterns are fading down from
     }
     get grounded() {
@@ -58,6 +61,13 @@
       if (s === "air") return [this.x - 60, this.y + 10, this.x + 60, this.y + 110];
       if (!this.grounded) return [this.x - w, this.y + 34, this.x + w, this.y + h];
       return [this.x - w, 0, this.x + w, h];
+    }
+    get hidden() {
+      const h = this.state === "attack" && this.move.hide;
+      return !!h && this.t >= h[0] && this.t <= h[1];
+    }
+    get pace() {
+      return this.def.speed * (this.chill > 0 ? 0.6 : 1);
     }
     // A move's box is written for a fighter facing right.
     worldBox(b) {
@@ -152,6 +162,8 @@
       for (const f of this.f) {
         if (f.shown > f.hp) f.shown = Math.max(f.hp, f.shown - 0.55);
         if (f.cool > 0) f.cool--;
+        if (f.chill > 0) f.chill--;
+        if (f.dazed > 0) f.dazed--;
       }
     }
 
@@ -214,7 +226,7 @@
         }
         if (f.buf.up) {
           f.buf.up = 0;
-          f.set("jump", { vy: JUMP, vx: (input.x || 0) * f.def.speed * 1.35, y: 0.1 });
+          f.set("jump", { vy: JUMP, vx: (input.x || 0) * f.pace * 1.35, y: 0.1 });
           this.emit("jump", { side: f.side, x: f.x });
           return;
         }
@@ -224,7 +236,7 @@
           if (f.state !== "walk") f.set("walk");
           const fwd = input.x * f.face > 0;
           f.dir = fwd ? 1 : -1;
-          f.x += input.x * f.def.speed * (fwd ? 1 : 0.78);
+          f.x += input.x * f.pace * (fwd ? 1 : 0.78);
         } else if (f.state !== "idle") f.set("idle");
         return;
       }
@@ -233,6 +245,10 @@
         case "jump": {
           const id = this.wanted(f, input);
           if (id === "aq" || id === "ah") this.begin(f, id);
+          else if (f.drift) {
+            f.vx = clamp(f.vx + (input.x || 0) * 0.3, -4.2, 4.2);
+            if (f.vy < -2.4) f.vy = -2.4;
+          }
           break;
         }
         case "attack": {
@@ -257,7 +273,7 @@
           if (--f.stun <= 0) f.set("idle", { stun: 0 });
           break;
         case "dizzy":
-          if (f.t > 78) f.set("idle", { nerve: 60 });
+          if (f.t > 78) f.set("idle", { nerve: Math.max(60, f.nerve) });
           break;
         case "down":
           if (f.hp > 0 && f.t > 30) f.set("getup", { inv: 34 });
@@ -277,6 +293,7 @@
         if (f.y <= 0) {
           f.y = 0;
           f.vy = 0;
+          f.drift = false;
           if (f.state === "air") {
             f.vx *= 0.35;
             f.set("down", { inv: 40 });
@@ -364,7 +381,7 @@
       if (guarding) {
         const chip = special ? Math.max(1, Math.round(hit.dmg * 0.15)) : 0;
         foe.hp = Math.max(1, foe.hp - chip);
-        foe.nerve -= hit.dmg * 2.1 + 4;
+        foe.nerve -= hit.dmg * 2.1 + 4 + (hit.nerve || 0);
         foe.stun = Math.round(8 + hit.dmg);
         foe.vx = dir * (2.4 + hit.dmg * 0.28);
         if (!shot) f.vx -= dir * 2;
@@ -402,12 +419,22 @@
         foe.set("hurt", { stun: Math.max(10, hit.stun - Math.max(0, foe.combo - 4) * 2), vx: dir * kb[0], low: y < 75 });
       }
       foe.face = -dir;
+      foe.drift = false;
+      if (hit.chill) foe.chill = Math.max(foe.chill, hit.chill);
+      if (foe.state === "hurt") {
+        // a rope hauls them in: enough speed to stop just within arm's reach
+        if (hit.pull) foe.vx = -dir * Math.max(0, Math.abs(foe.x - f.x) - (f.def.width + foe.def.width) * 1.4 - 6) * 0.2;
+        if (hit.dazzle && !foe.dazed) {
+          foe.set("dizzy", { t: 78 - hit.dazzle, stun: 0, dazed: 420 });
+          this.emit("dazzle", { x: foe.x, side: foe.side });
+        }
+      }
       this.freeze = Math.max(this.freeze, hit.stop ?? (hit.dmg >= 8 ? 9 : 5));
       this.emit("hit", { x, y, dir, side: foe.side, by: f.side, dmg, heavy: hit.dmg >= 8, combo: foe.combo, before, after: foe.hp, spark: hit.spark || f.def.spark });
       return true;
     }
 
-    // Things that leave the hand: tea froth, durians, a kite, embers, flames.
+    // Things that leave the hand: tea froth, durians, a kite, ice, spinning tops.
     shoot(f, shot) {
       this.shots.push({ t: 0, vx: 0, vy: 0, life: 200, hitsLeft: 1, wait: 0, side: f.side, face: f.face, ...shot });
     }
@@ -419,6 +446,7 @@
         const foe = this.f[1 - s.side];
         LO.shots[s.kind].step(s, this, owner, foe);
         if (this.phase !== "fight" || s.dead) continue;
+        if (this.turned(s, foe)) continue;
         const hit = LO.shots[s.kind].hit(s);
         if (!hit || s.wait > 0 || s.hitsLeft <= 0) continue;
         const box = [s.x - hit.w, s.y - hit.h, s.x + hit.w, s.y + hit.h];
@@ -439,6 +467,18 @@
             this.emit("clash", { x: (a.x + b.x) / 2, y: (a.y + b.y) / 2 });
           }
       this.shots = this.shots.filter((s) => !s.dead && s.t < s.life && Math.abs(s.x) < HALF + 160);
+    }
+
+    // An open umbrella sends a thrown thing back, or bats it out of the air.
+    turned(s, foe) {
+      const r = foe.state === "attack" && foe.move.reflect;
+      const what = LO.shots[s.kind];
+      if (!r || foe.t < r[0] || foe.t > r[1] || !(what.solid || what.soft)) return false;
+      if (Math.abs(s.x - foe.x) > 110 || (s.x - foe.x) * foe.face < -10) return false;
+      this.emit("turned", { x: s.x, y: s.y, side: foe.side });
+      if (!what.flip) return (s.dead = true);
+      Object.assign(s, { side: foe.side, face: foe.face, vx: foe.face * Math.max(5, Math.abs(s.vx)), hitsLeft: Math.max(1, s.hitsLeft), t: 0, wait: 0 });
+      return true;
     }
 
     checkEnd() {

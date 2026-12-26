@@ -1,4 +1,4 @@
-// The four stallholders: how they are built, how they stand and what they do.
+// The first four stallholders: how they are built, how they stand and what they do.
 //
 // A pose is written for a fighter facing right, y up, in body units:
 //   h  hip position            l  lean of the back (+ forward)   hd head tilt
@@ -150,7 +150,7 @@
       s: {
         name: "Ribbon storm", dur: 92, special: true, air: true, through: true, fx: "ribbon",
         hits: [16, 25, 34, 43].map((t) => hit(t, t + 6, [-90, -40, 100, 170], 4.5, 26, [1.5, 4], { special: true, stop: 5 }))
-          .concat(hit(60, 78, [-50, -40, 90, 150], 11, 30, [8, 9], { special: true, launch: true, stop: 14 })),
+          .concat(hit(60, 78, [-50, -40, 90, 150], 10, 30, [8, 9], { special: true, launch: true, stop: 14 })),
         step(f, t, g) {
           const foe = g.other(f);
           if (t === 3) Object.assign(f, { vy: 9, y: 0.1, inv: 60 });
@@ -253,6 +253,8 @@
   const G = 0.34;
   const shots = {
     froth: {
+      under: (s) => s.flat,
+      lingers: true,
       step(s, g) {
         if (!s.flat) {
           s.vy -= G;
@@ -270,6 +272,7 @@
     },
     durian: {
       solid: true,
+      flip: true,
       step(s, g) {
         s.vy -= G;
         s.x += s.vx;
@@ -319,14 +322,15 @@
         s.x += s.vx;
         s.y += Math.sin(s.t / 7) * 1.1;
       },
-      hit: () => ({ w: 34, h: 30, dmg: 4.5, stun: 20, kb: [3, 0], special: true, gap: 26 }),
+      hit: (s) => ({ w: 34, h: 30, dmg: s.back ? 3 : 5.6, stun: 20, kb: [3, 0], special: true, gap: 26 }),
     },
     embers: {
+      soft: true,
       step(s) {
         s.x += s.vx;
         s.vx *= 0.985;
       },
-      hit: () => ({ w: 34, h: 46, dmg: 3.4, stun: 20, kb: [2.4, 0], special: true, gap: 9, stop: 3 }),
+      hit: () => ({ w: 34, h: 46, dmg: 3, stun: 20, kb: [2.4, 0], special: true, gap: 9, stop: 3 }),
     },
     flame: {
       step(s, g) {
@@ -336,6 +340,7 @@
     },
   };
 
+  LO.kit = { hit, base }; // for the fighters in the next files
   LO.fighters = { bara, tarik, duri, layang };
   LO.order = ["bara", "tarik", "duri", "layang"];
   LO.shared = shared;
