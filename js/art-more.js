@@ -156,7 +156,7 @@
           fist(c, k.en, k.wn, 7.8, sd, sb);
         };
         if (isOpen(f)) {
-          const way = id === "t" || id === "s" ? 0.06 : f.state === "win" ? 1.9 : 1.5;
+          const way = id === "t" || id === "s" ? 0.06 : f.state === "win" ? 1.72 : 1.5;
           const size = id === "t" ? LO.back(clamp((f.t - 6) / 5, 0.2, 1)) : 1;
           if (f.state !== "win") near();
           local(c, k.wn, way, (c) => LO.canopy(c, fig.clock * (id === "s" ? 0.5 : f.drift || id === "d" ? 0.05 : 0.02), size));

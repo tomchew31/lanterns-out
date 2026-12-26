@@ -320,7 +320,7 @@
         c.arc(x + pw / 2, y + h * 0.5, Math.min(pw, h) * 0.46, 0, TAU);
         c.fill();
         c.globalAlpha = 1;
-        const z = Math.min((pw - 6) / 138, (h - 30) / (headAt(id) + 34));
+        const z = Math.min((pw - 6) / 138, (h - 30) / (headAt(id) + (def.high || 34)));
         stand(id, x + pw / 2 - 4 * z, y + h - 20, z, { state: "win", key: "chosen" });
         c.restore();
         const tx = x + pw + 10;

@@ -10,7 +10,7 @@
   const payung = {
     id: "payung", name: "Payung", trade: "Umbrella maker", means: "Payung means umbrella",
     line: "Keeps everything at the end of the point.",
-    speed: 3, takes: 0.93, width: 26, spark: "#d9b3ff", color: "#6d3bb0", stage: "arcade",
+    speed: 3, takes: 0.93, width: 26, high: 74, spark: "#d9b3ff", color: "#6d3bb0", stage: "arcade",
     stats: { reach: 5, speed: 2, power: 3 },
     body: { scale: 1.03, leg: [52, 50], arm: [37, 36], torso: 53, chest: 20, hip: 20, belly: 16, head: 20, limb: [12.5, 9, 7.5, 8, 6.4] },
     stand: { h: [-6, 96], l: 0, n: [26, -30], f: [-18, -46], nf: [-24, 0, 0], ff: [20, 0, 0] },
@@ -56,7 +56,7 @@
       d: [[0, { h: [-6, 62], l: 0.3 }], [4, { h: [-6, 56], l: 0.36, n: [20, -20], f: [0, -40], m: "fierce" }], [9, { h: [0, 96], l: 0.02, n: [18, 62], f: [30, 50], nf: [-18, 22, -0.7], ff: [14, 34, -0.3], m: "fierce" }], [40, { h: [0, 96], l: 0.02, n: [18, 62], f: [30, 50], nf: [-18, 22, -0.7], ff: [14, 34, -0.3] }]],
       s: [[0, { h: [-8, 96], l: -0.12, n: [14, 64], f: [0, 56], m: "fierce" }], [6, { h: [-10, 94], l: -0.16, n: [10, 64], f: [-4, 56], ff: [20, 8, 0.2], m: "fierce" }], [11, { h: [14, 80], l: 0.3, n: [60, 0], f: [46, -10], ff: [50, 0, 0], nf: [-36, 0, 0.2], m: "fierce" }, "in"], [66, { h: [12, 80], l: 0.26, n: [58, 2], f: [44, -8], ff: [50, 0, 0], nf: [-36, 0, 0.2], m: "fierce" }], [84, {}]],
     },
-    win: (t) => ({ h: [-2, 98], l: -0.05, n: [30, -14 + Math.sin(t / 24) * 2], f: [-24, -44], nf: [-12, 0, 0], ff: [12, 0, 0], m: "glad", hd: -0.05 }),
+    win: (t) => ({ h: [-2, 98], l: -0.05, n: [36, 26 + Math.sin(t / 24) * 2], f: [-24, -44], nf: [-12, 0, 0], ff: [12, 0, 0], m: "glad", hd: -0.05 }),
   };
 
   // -------------------------------------------------------------- Gasing
