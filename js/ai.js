@@ -32,7 +32,7 @@
       // Notice a blow or a thrown thing, after a human sort of delay.
       const threat =
         (foe.state === "attack" && gap < ((foe.move.fx && !foe.move.close) || foe.id === "d" ? 310 : 165) && foe.move.hits && foe) ||
-        g.shots.find((s) => s.side !== this.side && Math.abs(s.x - me.x) < 130 && !(LO.shots[s.kind].under && !LO.shots[s.kind].under(s)));
+        g.shots.find((s) => s.side !== this.side && !LO.shots[s.kind].trap && Math.abs(s.x - me.x) < 130 && !(LO.shots[s.kind].under && !LO.shots[s.kind].under(s)));
       if (threat && this.seen !== (threat.move || threat)) {
         this.seen = threat.move || threat;
         this.notice = threat.kind ? Math.ceil(k.react / 2) : k.react;
@@ -77,8 +77,18 @@
         else if (roll < k.attack * 0.72 && gap >= dr[0] && gap <= dr[1]) this.plan = "d";
         else if (roll < 0.8 && gap > 150 && gap < 270 && r() < 0.3) this.plan = "leap";
         else this.plan = r() < 0.82 ? "go" : "wait";
+        if ((this.plan === "t" || this.plan === "d") && me.def.ai.when && !me.def.ai.when(this.plan, me, foe, gap, g)) this.plan = near ? "q" : "go";
         if (this.plan === "wait") this.left += k.rest;
         this.fresh = true;
+      }
+
+      // Something left on the ground in the way: hop over it.
+      if (this.plan === "go" && me.grounded && !me.bound) {
+        const trap = g.shots.find((s) => s.side !== this.side && LO.shots[s.kind].trap && (s.x - me.x) * toward > 0 && Math.abs(s.x - me.x) < 96);
+        if (trap && this.sprung !== trap) {
+          this.sprung = trap;
+          if (r() < k.guard + 0.15) this.plan = "leap", (this.fresh = true), (this.left = 34);
+        }
       }
 
       switch (this.plan) {

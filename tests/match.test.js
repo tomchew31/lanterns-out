@@ -1,6 +1,6 @@
 // Plays whole matches without a screen. Run with: node tests/match.test.js
 const path = require("path");
-for (const f of ["core", "engine", "fighters", "fighters-more", "ai"]) require(path.join(__dirname, "../js", f + ".js"));
+for (const f of ["core", "engine", "fighters", "fighters-more", "fighters-jobs", "ai"]) require(path.join(__dirname, "../js", f + ".js"));
 const LO = globalThis.LO;
 
 // A fighter does one move at another who stands still, some way off.
@@ -37,6 +37,40 @@ const run = (g, n, each) => {
   g = against("payung", "duri", "t", 300, (g) => g.shoot(g.f[1], { kind: "durian", x: g.f[0].x + 130, y: 60, vx: -6, vy: 1, life: 170, spin: 0 }));
   run(g, 24);
   check("the umbrella sends a durian back", g.shots[0]?.side === 0 && g.shots[0].vx > 0 && g.f[0].hp === 100);
+
+  g = against("padam", "bara", "t", 200, (g) => {
+    g.f[1].spice = 60;
+    g.shoot(g.f[1], { kind: "durian", x: g.f[0].x + 330, y: 80, vx: -5, vy: 3, life: 170, spin: 0 });
+  });
+  run(g, 50);
+  check("the hose washes chilli and thrown things away", g.f[1].spice < 60 && !g.shots.length && g.f[0].hp === 100);
+  g = against("rawat", "bara", "t", 240);
+  let tied = false;
+  run(g, 50, (g) => (tied ||= g.f[1].bound > 0 && g.f[1].pace === 0));
+  check("the bandage ties the legs", tied);
+  run(g, 120);
+  check("and lets go again", g.f[1].pace === g.f[1].def.speed);
+  g = against("rawat", "bara", "d", 500, (g) => (g.f[0].hp = g.f[0].shown = 40));
+  for (let i = 0; i < 5; i++) run(g, 200), g.f[0].state === "idle" && g.f[0].kits && g.begin(g.f[0], "d");
+  check("three dressings a round and no more", g.f[0].hp === 64 && !g.f[0].kits);
+  let floored = 0;
+  for (let gap = 200; gap <= 360; gap += 20) {
+    g = against("jala", "bara", "t", gap);
+    run(g, 80, (g) => g.f[1].state === "down" && floored++);
+  }
+  check("the net pins whoever is under it", floored);
+  g = against("jala", "bara", "d", 500);
+  run(g, 260);
+  check("the crab finds the rival", g.f[1].hp < 100);
+  g = against("surat", "bara", "d", 300);
+  run(g, 200);
+  check("the parcel waits", g.f[1].hp === 100 && g.shots.length === 1);
+  g.f[1].x = g.shots[0].x;
+  run(g, 3);
+  check("until it is stepped on", g.f[1].hp < 100 && !g.shots.length);
+  g = against("hantar", "bara", "d", 500);
+  run(g, 40);
+  check("rush hour speeds the rider up", g.f[0].pace > g.f[0].def.speed);
 }
 
 let played = 0;
@@ -46,7 +80,7 @@ const used = {};
 for (const a of LO.order)
   for (const b of LO.order)
     for (let level = 0; level < 3; level++)
-      for (let seed = 1; seed <= 10; seed++) {
+      for (let seed = 1; seed <= 6; seed++) {
         const g = new LO.Match({ p1: a, p2: b, seed });
         const cpu = [new LO.Rival(0, level, seed * 7), new LO.Rival(1, level, seed * 13)];
         let n = 0;

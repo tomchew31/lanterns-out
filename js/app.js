@@ -135,23 +135,24 @@
     m.fig.draw(c);
     c.restore();
   };
-  // All ten, in two rows: the back row stands on crates.
+  // Everyone, in three rows: the back two stand on crates.
+  const ROWS = [["padam", "ais", "payung", "gendang", "jala"], ["surat", "rempah", "kilat", "rawat", "hantar"], ["duri", "layang", "bara", "gasing", "tarik"]];
   const crowd = (x, y, z) => {
-    const back = ["ais", "payung", "kilat", "rempah", "gendang"];
-    const front = ["duri", "layang", "bara", "gasing", "tarik"];
-    const step = 62 * z;
-    c.fillStyle = "#5c2d14";
-    c.strokeStyle = INK;
-    c.lineWidth = 3;
-    for (let i = 0; i < 5; i++) {
-      c.beginPath();
-      c.rect(x + (i - 2) * 124 * z - step + 1, y - step, step * 2 - 2, step);
-      c.fill();
-      c.stroke();
-      c.fillRect(x + (i - 2) * 124 * z - step, y - step, step * 2, 3);
-    }
-    back.forEach((id, i) => stand(id, x + (i - 2) * 124 * z, y - step, z, { face: i < 2 ? 1 : i > 2 ? -1 : 1, shadow: false }));
-    front.forEach((id, i) => stand(id, x + (i - 2) * 128 * z, y + (i % 2 ? 12 : 4) * z, z, { face: i < 2 ? 1 : i > 2 ? -1 : 1 }));
+    ROWS.forEach((row, n) => {
+      const up = (2 - n) * 66 * z;
+      if (up) {
+        c.strokeStyle = INK;
+        c.lineWidth = 3;
+        for (let i = 0; i < 5; i++) {
+          c.fillStyle = n ? "#6e3a1a" : "#4a2412";
+          c.beginPath();
+          c.rect(x + (i - 2.5) * 126 * z + 1, y - up, 126 * z - 2, 66 * z);
+          c.fill();
+          c.stroke();
+        }
+      }
+      row.forEach((id, i) => stand(id, x + (i - 2 + (n === 1 ? 0.1 : 0)) * 126 * z, y - up + (up ? 0 : (i % 2 ? 12 : 4) * z), z, { face: i < 2 ? 1 : i > 2 ? -1 : 1, shadow: !up }));
+    });
   };
   const backdrop = (id, x, y, z, dark = 0) => {
     c.save();
@@ -206,7 +207,7 @@
     S.since = S.t;
     S.paused = false;
     if (screen !== "fight" && screen !== "over") audio.music("menu");
-    const said = { title: "Lanterns Out. Main menu.", how: "How to play.", select: "Choose your stallholder.", versus: "Next match." }[screen];
+    const said = { title: "Lanterns Out. Main menu.", how: "How to play.", select: "Choose your fighter.", versus: "Next match." }[screen];
     if (said) LO.announce(said);
   };
   const tap = (fn) => () => {
@@ -226,7 +227,7 @@
       if (!S.touch) list.push(["two", "Two players", () => ((S.two = true), (S.choosing = 0), go("select")), "#1f9c94"]);
       list.push(["how", "How to play", () => ((S.back = "title"), go("how")), "#6a4fb8"], ["sound", soundLabel(), () => audio.toggle(), "#3b2a52"]);
       if (tall) {
-        const z = Math.min(S.w / 660, (floorY - w * 0.42) / 330, 1.1);
+        const z = Math.min(S.w / 660, (floorY - w * 0.42) / 396, 1.1);
         crowd(S.w / 2, floorY, z);
         logo(S.w / 2, w * 0.17 + 34, w);
         const bw = Math.min(340, S.w - 48);
@@ -238,7 +239,7 @@
         }
       } else {
         const lw = Math.min(S.w * 0.44, S.h * 0.95, 520);
-        const z = Math.min((S.w - lw - 40) / 660, S.h / 400, 1.5);
+        const z = Math.min((S.w - lw - 40) / 660, S.h / 440, 1.5);
         crowd(24 + lw + (S.w - lw - 24) / 2, floorY, z);
         const cx = 24 + lw / 2;
         logo(cx, lw * 0.17 + 20, lw);
@@ -257,7 +258,7 @@
       const who = S.two ? S.choosing : 0;
       const id = S.pick[who];
       const def = LO.fighters[id];
-      const title = S.two ? `Player ${who + 1}, choose` : "Choose your stallholder";
+      const title = S.two ? `Player ${who + 1}, choose` : "Choose your fighter";
       const m = 14;
       const wide = Math.min(S.w, tall ? 560 : 1080);
       const ox = (S.w - wide) / 2 + m;
@@ -306,7 +307,7 @@
       // The one chosen: full figure on the left, what they do on the right.
       const info = (x, y, w, h) => {
         panel(x, y, w, h);
-        const roomy = h > 176;
+        const roomy = h > 172;
         const pw = Math.min(w * 0.34, 260, (h - 12) * 1.05);
         c.save();
         c.beginPath();
@@ -360,19 +361,20 @@
       const back = tap(() => (S.two && S.choosing ? (S.choosing = 0) : go("title")));
       const goLabel = S.two ? (S.choosing ? "Fight" : "Next") : "Start";
 
-      // Ten cards, five to a row.
+      // Five cards to a row.
       const gap = 6;
+      const rows = Math.ceil(LO.order.length / 5);
       const grid = (x, y, w, h) => {
         const cw = (w - gap * 4) / 5;
-        const ch = (h - gap) / 2;
+        const ch = (h - gap * (rows - 1)) / rows;
         LO.order.forEach((o, i) => card(o, x + (i % 5) * (cw + gap), y + Math.floor(i / 5) * (ch + gap), cw, ch));
       };
       if (tall) {
         const bh = clamp(S.h * 0.075, 44, 56);
         const lh = S.two ? 0 : 44;
         const free = S.h - 48 - bh - lh - 46;
-        const infoH = clamp(free * 0.46, 156, 250);
-        const gh = Math.min(free - infoH, iw * 0.92);
+        const infoH = clamp(free * 0.42, 150, 250);
+        const gh = Math.min(free - infoH, iw * 1.2);
         grid(ox, 48, iw, gh);
         let y = 48 + gh + 10;
         info(ox, y, iw, infoH);
@@ -383,7 +385,7 @@
       } else {
         const lw = iw * 0.54;
         const bh = clamp(S.h * 0.13, 42, 56);
-        const gh = Math.min(S.h - 50 - bh - 30, 440);
+        const gh = Math.min(S.h - 50 - bh - 30, 520);
         const top = 50 + Math.max(0, (S.h - 80 - bh - gh) * 0.4);
         const used = top + gh;
         grid(ox, top, lw, gh);
@@ -414,7 +416,7 @@
       const rules = [
         ["Ten lanterns each.", "Every blow puts some out. When all ten are dark, the round is lost. Win two rounds."],
         ["Guard", "stops most of a blow, but your nerve wears down. When it breaks you are left open."],
-        ["Trade", "is your stall’s own trick. Hold down and press Trade for a second one."],
+        ["Trade", "is your fighter’s own trick. Hold down and press Trade for a second one."],
         ["The chilli", "fills as you fight. When it is full, press it for your signature move."],
         ["Link blows.", "Quick, Quick, Heavy, Trade: each one follows on if the last one lands."],
       ];
@@ -567,7 +569,7 @@
       c.lineWidth = 2;
       c.stroke();
       text(c, sign, S.w / 2, y + 1, fit(c, sign, 36, w - 40), CREAM, { line: 3 });
-      plain(c, "All five rivals beaten. The best pitch on the row is yours.", S.w / 2, y + 56, fit(c, "All five rivals beaten. The best pitch on the row is yours.", 24, S.w - 30, '"Barlow Condensed"', 800), CREAM, { line: 3.4, w: 800 });
+      plain(c, "All five rivals beaten. The market is yours tonight.", S.w / 2, y + 56, fit(c, "All five rivals beaten. The market is yours tonight.", 24, S.w - 30, '"Barlow Condensed"', 800), CREAM, { line: 3.4, w: 800 });
       const bw = Math.min(300, S.w - 40);
       if (tall) {
         button("again", (S.w - bw) / 2, S.h - 134, bw, 52, "Play again", tap(() => go("select")), { fill: "#1f9c94" });
@@ -591,7 +593,7 @@
     if (S.run.at >= S.run.rivals.length) {
       go("ending");
       audio.play("win");
-      LO.announce(`${LO.fighters[S.pick[0]].name} wins the corner pitch.`);
+      LO.announce(`${LO.fighters[S.pick[0]].name} wins the market run.`);
       return;
     }
     const foe = S.run.rivals[S.run.at];
@@ -810,10 +812,10 @@
     const step = { ArrowRight: 1, ArrowDown: 1, KeyD: 1, KeyS: 1, Tab: e.shiftKey ? -1 : 1, ArrowLeft: -1, ArrowUp: -1, KeyA: -1, KeyW: -1 }[e.code];
     if (step && n) {
       if (e.code === "Tab") e.preventDefault();
-      // the ten cards are two rows of five, so up and down change rows
+      // the cards stand in rows of five, so up and down change rows
       const row = { ArrowDown: 5, KeyS: 5, ArrowUp: -5, KeyW: -5 }[e.code];
-      if (row && S.focusShown && S.screen === "select" && S.focus < 10) {
-        S.focus = S.focus + row < 0 ? n - 1 : Math.min(S.focus + row, 10);
+      if (row && S.focusShown && S.screen === "select" && S.focus < LO.order.length) {
+        S.focus = S.focus + row < 0 ? n - 1 : Math.min(S.focus + row, LO.order.length);
         return LO.announce(S.last[S.focus]?.id.replace(/^(card|level)-/, "") || "");
       }
       S.focus = S.focusShown ? (S.focus + step + n) % n : S.focus;

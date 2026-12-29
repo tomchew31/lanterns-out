@@ -192,7 +192,7 @@
       });
       // colour echoes behind a signature
       if (!still && this.t % 4 === 0)
-        for (const f of g.f) if (f.id === "s" && f.state === "attack" && Math.abs(f.vx) > 5) this.ghosts.push({ side: f.side, x: f.x, y: f.y, face: f.face, t: 0, k: structuredCloneSafe(this.figs[f.side].k) });
+        for (const f of g.f) if ((f.id === "s" && f.state === "attack" && Math.abs(f.vx) > 5) || (f.rush > 0 && (f.state === "walk" || f.state === "jump"))) this.ghosts.push({ side: f.side, x: f.x, y: f.y, face: f.face, t: 0, k: structuredCloneSafe(this.figs[f.side].k) });
       this.ghosts.forEach((h) => h.t++);
       this.ghosts = this.ghosts.filter((h) => h.t < 14);
       for (const p of this.bits) {
@@ -324,6 +324,14 @@
       fig.draw(c, { dx: rattle });
       c.globalAlpha = 1;
       this.special(c, f, fig, false);
+      // legs tied by a bandage
+      if (f.bound > 0 && f.grounded && f.state !== "down") {
+        const s = f.def.body.scale;
+        const w = f.def.width;
+        c.globalAlpha = Math.min(1, f.bound / 14);
+        for (const y of [20, 31, 42]) for (const [q, color] of [[12, INK], [7.6, "#fffdf4"]]) strokeLine(c, color, q, (c) => (c.moveTo(f.x - w - 8, -y * s - 3), c.quadraticCurveTo(f.x, -y * s + 7, f.x + w + 8, -y * s + 2)));
+        c.globalAlpha = 1;
+      }
       if (f.state === "dizzy") {
         const h = fig.k.head;
         for (let q = 0; q < 4; q++) {

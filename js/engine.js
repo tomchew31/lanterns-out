@@ -38,6 +38,9 @@
       this.cool = 0; // frames until the trade move is ready again
       this.chill = 0; // frames of slow walking left after an icy blow
       this.dazed = 0; // frames until a flash can dazzle again
+      this.bound = 0; // frames of legs tied by a bandage
+      this.rush = 0; // frames of hurrying left
+      this.kits = 3; // dressings left this round
       this.drift = false; // hanging under an open umbrella
       this.shown = 100; // health the lanterns are fading down from
     }
@@ -67,7 +70,8 @@
       return !!h && this.t >= h[0] && this.t <= h[1];
     }
     get pace() {
-      return this.def.speed * (this.chill > 0 ? 0.6 : 1);
+      if (this.bound > 0) return 0;
+      return this.def.speed * (this.chill > 0 ? 0.6 : 1) * (this.rush > 0 ? 1.4 : 1);
     }
     // A move's box is written for a fighter facing right.
     worldBox(b) {
@@ -161,7 +165,9 @@
       }
       for (const f of this.f) {
         if (f.shown > f.hp) f.shown = Math.max(f.hp, f.shown - 0.55);
-        if (f.cool > 0) f.cool--;
+        if (f.cool > 0) f.cool -= f.rush > 0 && f.cool > 1 ? 2 : 1;
+        if (f.rush > 0) f.rush--;
+        if (f.bound > 0) f.bound--;
         if (f.chill > 0) f.chill--;
         if (f.dazed > 0) f.dazed--;
       }
@@ -179,7 +185,8 @@
       const m = f.def.moves;
       const low = !!input.down;
       if (f.buf.s && f.spice >= 100 && f.grounded) return "s";
-      if (f.buf.t && f.grounded && !f.cool) return low ? "d" : "t";
+      const trade = low ? "d" : "t";
+      if (f.buf.t && f.grounded && !f.cool && (!m[trade].ready || m[trade].ready(f))) return trade;
       if (f.buf.h) return !f.grounded ? "ah" : low ? "lh" : "h";
       if (f.buf.q) return !f.grounded ? "aq" : low ? "lq" : "q";
       return m && null;
@@ -195,7 +202,7 @@
         this.cine = { side: f.side, left: 58, name: move.name };
         this.emit("signature", { side: f.side, name: move.name, x: f.x });
       } else {
-        if (id === "t" || id === "d") this.emit("named", { side: f.side, name: move.name });
+        if (id === "t" || id === "d") this.emit("named", { side: f.side, name: move.name + (move.note?.(f) || "") });
         this.emit("swing", { side: f.side, id, x: f.x, heavy: !!move.heavy });
       }
     }
@@ -224,7 +231,7 @@
           if (f.state !== "guard") f.set("guard");
           return;
         }
-        if (f.buf.up) {
+        if (f.buf.up && !f.bound) {
           f.buf.up = 0;
           f.set("jump", { vy: JUMP, vx: (input.x || 0) * f.pace * 1.35, y: 0.1 });
           this.emit("jump", { side: f.side, x: f.x });
@@ -420,6 +427,12 @@
       }
       foe.face = -dir;
       foe.drift = false;
+      if (hit.douse) foe.spice = Math.max(0, foe.spice - hit.douse);
+      if (hit.bind) foe.bound = Math.max(foe.bound, hit.bind);
+      if (hit.slam && foe.hp > 0) {
+        foe.set("down", { inv: 40, vx: 0, vy: 0, y: 0 });
+        this.emit("thud", { x: foe.x, side: foe.side });
+      }
       if (hit.chill) foe.chill = Math.max(foe.chill, hit.chill);
       if (foe.state === "hurt") {
         // a rope hauls them in: enough speed to stop just within arm's reach
@@ -471,8 +484,17 @@
 
     // An open umbrella sends a thrown thing back, or bats it out of the air.
     turned(s, foe) {
-      const r = foe.state === "attack" && foe.move.reflect;
       const what = LO.shots[s.kind];
+      // A jet of water knocks down whatever flies into it.
+      const w = foe.state === "attack" && foe.move.wash;
+      if (w && foe.t >= w[0] && foe.t <= w[1] && (what.solid || what.soft)) {
+        const ahead = (s.x - foe.x) * foe.face;
+        if (ahead > 0 && ahead < w[2]) {
+          this.emit("washed", { x: s.x, y: s.y });
+          return (s.dead = true);
+        }
+      }
+      const r = foe.state === "attack" && foe.move.reflect;
       if (!r || foe.t < r[0] || foe.t > r[1] || !(what.solid || what.soft)) return false;
       if (Math.abs(s.x - foe.x) > 110 || (s.x - foe.x) * foe.face < -10) return false;
       this.emit("turned", { x: s.x, y: s.y, side: foe.side });
